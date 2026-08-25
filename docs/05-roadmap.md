@@ -4,6 +4,10 @@
 
 This roadmap defines the development order for Hesiva Version 1.
 
+This copied roadmap preserves the product milestone history. Linux release/package entries describe
+the separate released Linux repository; the current repository targets Windows 11 x64 and follows
+the remaining Windows gates in `docs/12-release.md`.
+
 Its purpose is to keep scope under control, prioritize data integrity, and ensure that each milestone remains understandable and testable.
 
 Hesiva will be used for real daily financial tracking. Reliability and simplicity therefore take priority over feature count.

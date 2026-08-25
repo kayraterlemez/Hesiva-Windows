@@ -2,7 +2,6 @@ import logging
 import os
 import sqlite3
 import stat
-import sys
 import tempfile
 from contextlib import closing
 from dataclasses import dataclass
@@ -15,7 +14,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy.engine import URL
 
-from hesiva.database.durability import sync_file, sync_parent_directory
+from hesiva.database.durability import sync_file
 from hesiva.database.semantic_validation import find_database_semantic_error
 from hesiva.models import model_metadata
 
@@ -226,7 +225,6 @@ def prepare_database(database_path: Path) -> DatabaseStatus:
     resolved_path = database_path.expanduser()
     if not resolved_path.is_absolute():
         raise ValueError("The SQLite database path must be absolute.")
-    _recover_published_initialization_link(resolved_path)
     try:
         path_stat = resolved_path.lstat()
     except FileNotFoundError:
@@ -253,60 +251,6 @@ def prepare_database(database_path: Path) -> DatabaseStatus:
     raise InvalidDatabaseError(
         "The existing database is not a valid current Hesiva database and was left unchanged."
     )
-
-
-def _recover_published_initialization_link(database_path: Path) -> None:
-    """Remove only an abandoned same-inode first-run staging link.
-
-    POSIX publication uses a hard link so that an existing final database can
-    never be replaced. A process death after link publication but before the
-    staging name is removed leaves exactly two names for the same inode. Under
-    the already-held application-data lock, that narrowly identifiable state
-    can be completed without touching the published database.
-    """
-    try:
-        database_stat = database_path.lstat()
-    except FileNotFoundError:
-        return
-    except OSError as error:
-        raise InvalidDatabaseError(
-            "The existing database path could not be inspected safely and was left unchanged."
-        ) from error
-    if not stat.S_ISREG(database_stat.st_mode) or database_stat.st_nlink == 1:
-        return
-
-    prefix = f".{database_path.name}."
-    suffix = ".initializing"
-    matches: list[Path] = []
-    try:
-        for candidate in database_path.parent.iterdir():
-            if not candidate.name.startswith(prefix) or not candidate.name.endswith(suffix):
-                continue
-            candidate_stat = candidate.lstat()
-            if (
-                stat.S_ISREG(candidate_stat.st_mode)
-                and candidate_stat.st_dev == database_stat.st_dev
-                and candidate_stat.st_ino == database_stat.st_ino
-            ):
-                matches.append(candidate)
-    except OSError as error:
-        raise InvalidDatabaseError(
-            "The database linked-file identity could not be verified safely."
-        ) from error
-
-    if database_stat.st_nlink != 2 or len(matches) != 1:
-        raise InvalidDatabaseError(
-            "The existing database file has an unsupported linked-file identity and was left "
-            "unchanged."
-        )
-        return
-    try:
-        matches[0].unlink()
-        sync_parent_directory(database_path)
-    except OSError as error:
-        raise InvalidDatabaseError(
-            "An interrupted first-run database publication could not be completed safely."
-        ) from error
 
 
 def initialize_database_to_head(database_path: Path) -> DatabaseStatus:
@@ -337,7 +281,6 @@ def initialize_database_to_head(database_path: Path) -> DatabaseStatus:
 
         sync_file(temporary_path)
         _publish_without_replacement(temporary_path, resolved_path)
-        _sync_parent_directory(resolved_path)
         return status
     except DatabaseInitializationError:
         raise
@@ -410,10 +353,16 @@ def _is_known_ancestor(current_revision: str, head_revision: str) -> bool:
 
 def _publish_without_replacement(temporary_path: Path, final_path: Path) -> None:
     try:
-        if sys.platform == "win32":
-            temporary_path.rename(final_path)
+        try:
+            final_path.lstat()
+        except FileNotFoundError:
+            pass
         else:
-            os.link(temporary_path, final_path)
+            raise FileExistsError(final_path)
+        # Windows rename is same-volume and fails rather than replacing an
+        # existing destination. The explicit lstat also keeps non-Windows
+        # development runs fail-safe for the ordinary pre-existing-path case.
+        temporary_path.rename(final_path)
     except FileExistsError as error:
         raise DatabaseInitializationError(
             "The final database path appeared during initialization and was not replaced."
@@ -421,15 +370,6 @@ def _publish_without_replacement(temporary_path: Path, final_path: Path) -> None
     except OSError as error:
         raise DatabaseInitializationError(
             "The initialized database could not be published safely."
-        ) from error
-
-
-def _sync_parent_directory(database_path: Path) -> None:
-    try:
-        sync_parent_directory(database_path)
-    except OSError as error:
-        raise DatabaseInitializationError(
-            "The database was published, but its parent directory could not be synced."
         ) from error
 
 

@@ -89,9 +89,9 @@ corruption and does not block authentication or normal data access. Settings nev
 password hash or authentication internals.
 
 `setup_complete` is `false` after password creation until the empty/import choice completes. Writes
-use a fully written and fsynced same-directory temporary file, restrictive permissions, atomic
-replacement, and POSIX parent-directory fsync. On POSIX the application-data directory is `0700`
-and `config.json` is `0600`.
+use a fully written and fsynced same-directory temporary file followed by atomic replacement.
+Windows flushes completed files through writable descriptors; POSIX directory-fsync and mode-bit
+rules are not Windows persistence requirements.
 
 Missing configuration is legitimate only for a fresh empty business database. Missing, malformed,
 or unusable authentication configuration with a populated current database blocks startup without
@@ -346,7 +346,7 @@ A production dependency should be:
 - Maintained
 - Widely used or otherwise well justified
 - Compatible with supported Python versions
-- Compatible with Linux and Windows where relevant
+- Compatible with Windows 11 x64
 - Appropriate for the target hardware
 
 Custom cryptography must not be implemented.

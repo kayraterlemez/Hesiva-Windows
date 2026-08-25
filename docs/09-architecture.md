@@ -176,9 +176,8 @@ Version 1 uses the following primary technologies:
 - Ruff
 - PyInstaller or an equivalent packaging solution
 
-Linux is the primary supported platform.
-
-Windows is a secondary supported platform.
+Windows 11 x64 is the supported platform of this repository. The Linux implementation is maintained
+in a separate repository.
 
 ---
 
@@ -995,23 +994,13 @@ There is no independent V1 build identifier or duplicated UI version constant. `
 `pyproject.toml` identify the project as MIT licensed, and About shows the concise **MIT Lisansı**
 label without duplicating the legal text or inventing publisher metadata.
 
-Platform-specific application directories must be used instead of the installation directory.
-
-Examples:
-
-Linux:
-
-```text
-~/.local/share/hesiva/
-```
-
-Windows:
+The Windows application-data directory must be used instead of the installation directory:
 
 ```text
 %LOCALAPPDATA%\Hesiva\
 ```
 
-Exact paths should be resolved through a cross-platform helper rather than hard-coded.
+The path is resolved through the application-data helper rather than hard-coded in callers.
 
 # Database Location
 
@@ -1190,30 +1179,25 @@ Hesiva uses a reviewable PyInstaller `onedir` specification. The frozen executab
 `python -m hesiva`. PyInstaller is a development/build dependency, not an end-user runtime
 dependency.
 
-Linux is the primary packaging target.
-
-Windows packages are generated and validated separately on Windows; PyInstaller cross-compilation
-from Linux is not treated as validation.
+Windows 11 x64 is the packaging target. Packages are generated and validated natively on Windows;
+PyInstaller cross-compilation is not treated as validation.
 
 Application data must remain separate from application binaries so that reinstalling or updating the application does not delete user records.
 
 The bundle includes distribution metadata for `get_application_version()` and the physical Alembic
 `env.py`, `script.py.mako`, and `versions/` resources used dynamically during database startup.
 Imports visible only inside the migration environment are declared to the freezer explicitly. The
-spec rejects stale installed package metadata and replaces host-selected x86-64-v3 system-library
-variants with baseline variants for the old-hardware target. Release builds must still be produced
-on an appropriately old glibc baseline because this substitution does not lower symbol-version
-requirements.
+spec rejects stale installed package metadata, uses the authoritative Windows executable icon, and
+excludes only reviewed unused Qt payloads. Native DLL/plugin closure remains a Windows release gate.
 
 Tests, test fixtures, source documents, user databases, credentials, backup archives, reports, and
-private legacy files are not runtime resources. A separate development-only frozen smoke entry
-exercises production APIs without adding a debug path to the user executable.
+private legacy files are not runtime resources. A Windows-native packaged smoke must exercise
+production APIs without adding a debug path to the user executable.
 
 The immutable master icon is `assets/hesiva-icon.png`. Source execution resolves that file from the
-repository; PyInstaller bundles it under the frozen `hesiva/assets` resource tree. The Debian layout
-keeps the `onedir` runtime in `/opt/hesiva`, exposes a fixed `/usr/bin/hesiva` launcher, and installs
-desktop/hicolor metadata under `/usr/share`. None of these package-managed paths contains mutable
-application data.
+repository; PyInstaller bundles it under the frozen `hesiva/assets` resource tree. The Windows
+executable uses `packaging/icons/hesiva.ico`. A later installer may place binaries under Program
+Files, while mutable application data remains under `%LOCALAPPDATA%\Hesiva`.
 
 ---
 

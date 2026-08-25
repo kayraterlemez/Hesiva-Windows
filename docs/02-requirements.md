@@ -565,9 +565,7 @@ Normal operation shall require no Internet connection, cloud service, or externa
 
 ### NFR-002 — Primary Platform
 
-Linux is the primary supported platform.
-
-Windows is a secondary supported platform.
+This repository supports Windows 11 x64. The Linux implementation is maintained separately.
 
 ---
 

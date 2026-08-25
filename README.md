@@ -24,8 +24,8 @@ Hesiva şu prensiplerle geliştirilmektedir:
 - cloud bağımlılığı yok
 - telemetry yok
 - tek bilgisayar kullanımına uygun
-- Linux-first
-- Windows secondary
+- Windows 11 x64 için bağımsız geliştirme
+- kullanıcı verileri `%LOCALAPPDATA%\\Hesiva` altında
 - veri bütünlüğü öncelikli
 - masaüstü ve klavye odaklı kullanım
 - eski programdan geçişi kolaylaştıran tanıdık iş akışı
@@ -170,11 +170,10 @@ Hesiva V1 bilinçli olarak şunları içermez:
 
 ### Paketleme
 
-- PyInstaller `onedir` paketleme temeli bulunmaktadır
-- Linux masaüstü girdisi ve hicolor ikon kaynakları bulunmaktadır
-- Debian paket adı `hesiva`, lisansı MIT ve paket sorumlusu Kayra Terlemez'dir
-- Linux x86_64 birincil build hedefidir
-- Windows x86_64 build'i Windows üzerinde ayrıca doğrulanacaktır
+- Windows PyInstaller `onedir` specification temeli bulunmaktadır
+- Windows executable ikonu `.ico` kaynağından gelir
+- Inno Setup installer ve native Windows paket doğrulaması sonraki milestone kapsamındadır
+- Linux masaüstü ve Debian paketleme araçları bu depoda aktif değildir
 
 ## Mimari
 
@@ -239,16 +238,11 @@ Aktif hatırlatma:
 
 ## Uygulama başlangıcı ve veritabanı güvenliği
 
-Hesiva production veritabanını uygulama veri dizininde tutar.
+Hesiva production veritabanını Windows uygulama veri dizininde tutar:
 
-Linux:
-
-- `$XDG_DATA_HOME/hesiva/hesiva.db`
-- fallback: `~/.local/share/hesiva/hesiva.db`
-
-Windows:
-
-- `%LOCALAPPDATA%/Hesiva/hesiva.db`
+- `%LOCALAPPDATA%\Hesiva\hesiva.db`
+- `%LOCALAPPDATA%\Hesiva\config.json`
+- `%LOCALAPPDATA%\Hesiva\backups\`
 
 Production schema Alembic ile yönetilir.
 
@@ -310,21 +304,21 @@ Destructive aksiyonlar Enter'a varsayılan olarak bağlanmaz.
 
 ## Geliştirme durumu
 
-Temel V1 iş akışları ve Linux PyInstaller `onedir` paketleme temeli uygulanmıştır. Bu çalışma henüz
-nihai V1 yayın ilanı değildir; hedef Linux ortamı/eski donanım ve gerçek Windows build doğrulaması
-tamamlanmalıdır.
+Temel V1 iş akışları korunmuş ve depo Windows 11 x64 geliştirmesi için ayrılmıştır. Bu çalışma bir
+Windows yayın ilanı değildir; native Windows build, dosya-handle, backup/restore, PDF/print,
+paketleme ve installer doğrulaması tamamlanmalıdır.
 
 ## Kurulum
 
 Repository'yi klonlayın:
 
-    git clone https://github.com/kayraterlemez/Hesiva.git
-    cd hesiva
+    git clone <hesiva-windows-repository>
+    cd Hesiva-Windows
 
 Sanal ortam oluşturun:
 
-    python3.13 -m venv .venv
-    source .venv/bin/activate
+    py -3.13 -m venv .venv
+    .venv\Scripts\activate
 
 Development kurulumu:
 
@@ -338,7 +332,14 @@ Kurulum sonrasında console entry point kullanılıyorsa:
 
     hesiva
 
-Linux'ta Qt ortamına bağlı olarak gerekli sistem paketlerinin kurulu olması gerekebilir.
+Bu depo Windows 11 x64 uygulamasının kaynak deposudur. Linux sürümü ayrı depoda bağımsız olarak
+geliştirilmeye devam eder; bu depodaki platform katmanı Windows davranışını esas alır.
+
+Üretim kullanıcı verileri çalışma dizinine veya Program Files altına yazılmaz:
+
+    %LOCALAPPDATA%\Hesiva\hesiva.db
+    %LOCALAPPDATA%\Hesiva\config.json
+    %LOCALAPPDATA%\Hesiva\backups\
 
 ## Testler
 
@@ -354,19 +355,8 @@ Format kontrolü:
 
     ruff format --check .
 
-Linux `onedir` paketi (önce test/lint doğrulaması çalışır):
-
-    scripts/build_linux.sh
-
-Oluşan paketi izole kullanıcı verisiyle doğrulamak için:
-
-    scripts/smoke_packaged_linux.sh
-
-Debian paketleme araçlarının bulunduğu uyumlu bir Linux build ortamında geliştirme `.deb` paketi:
-
-    scripts/build_deb.sh
-
-Paketleme, platform sınırlamaları ve yayın kontrol listesi için `docs/12-release.md` dosyasına bakın.
+Windows PyInstaller `onedir` ve Inno Setup yayın akışı henüz uygulanmamıştır. Paketleme,
+platform sınırlamaları ve kalan yerel doğrulama kapıları için `docs/12-release.md` dosyasına bakın.
 
 ## Proje dokümantasyonu
 
@@ -403,11 +393,9 @@ Bu projede özellikle şu yaklaşım tercih edilir:
 
 Birincil:
 
-- Linux desktop
+- Windows 11 x64
 
-İkincil:
-
-- Windows
+Linux sürümü ayrı kaynak deposunda bağımsız olarak geliştirilir.
 
 Hedef donanım düşük kaynaklı eski bilgisayarları da kapsar. Bu nedenle ağır web runtime'ları ve gereksiz servis bağımlılıkları kullanılmaz.
 

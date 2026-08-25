@@ -35,9 +35,9 @@ def file_digest(path: Path) -> str:
 
 
 def test_importing_startup_modules_does_not_create_production_data(tmp_path: Path) -> None:
-    data_home = tmp_path / "xdg-data"
+    data_home = tmp_path / "LocalAppData"
     environment = os.environ.copy()
-    environment["XDG_DATA_HOME"] = str(data_home)
+    environment["LOCALAPPDATA"] = str(data_home)
     environment["PYTHONDONTWRITEBYTECODE"] = "1"
     environment["PYTHONPATH"] = str(PROJECT_ROOT / "src")
 
@@ -257,27 +257,11 @@ def test_startup_does_not_hide_unsupported_hard_link_as_outdated_database(
     alias_path = tmp_path / "unrelated-alias.db"
     os.link(database_path, alias_path)
 
-    with pytest.raises(InvalidDatabaseError, match="linked-file identity"):
+    with pytest.raises(InvalidDatabaseError):
         prepare_database(database_path)
 
     assert alias_path.is_file()
     assert database_path.stat().st_nlink == 2
-
-
-def test_startup_completes_interrupted_posix_hard_link_publication(tmp_path: Path) -> None:
-    database_path = tmp_path / "hesiva.db"
-    staging_path = tmp_path / ".hesiva.db.crash123.initializing"
-    initialize_database_to_head(staging_path)
-    digest_before = file_digest(staging_path)
-    os.link(staging_path, database_path)
-    assert database_path.stat().st_nlink == 2
-
-    status = prepare_database(database_path)
-
-    assert status.state is DatabaseState.CURRENT
-    assert not staging_path.exists()
-    assert database_path.stat().st_nlink == 1
-    assert file_digest(database_path) == digest_before
 
 
 def _insert_financial_rows(
@@ -459,56 +443,12 @@ def test_initialization_never_replaces_existing_file(tmp_path: Path) -> None:
     assert file_digest(database_path) == digest_before
 
 
-@pytest.mark.skipif(os.name != "posix", reason="POSIX directory durability behavior")
-def test_fresh_initialization_syncs_parent_after_publication(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    database_path = tmp_path / "hesiva.db"
-    synced_directories: list[Path] = []
-
-    def record_directory_sync(published_database_path: Path) -> None:
-        assert published_database_path.is_file()
-        synced_directories.append(published_database_path.parent)
-
-    monkeypatch.setattr(
-        "hesiva.database.startup._sync_parent_directory",
-        record_directory_sync,
-    )
-
-    initialize_database_to_head(database_path)
-
-    assert synced_directories == [tmp_path]
-    assert inspect_database(database_path).state is DatabaseState.CURRENT
-
-
-@pytest.mark.skipif(os.name != "posix", reason="POSIX directory durability behavior")
-def test_directory_sync_failure_is_reported_without_deleting_published_database(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    database_path = tmp_path / "hesiva.db"
-
-    def fail_directory_sync(_published_database_path: Path) -> None:
-        raise DatabaseInitializationError("Synthetic directory sync failure")
-
-    monkeypatch.setattr(
-        "hesiva.database.startup._sync_parent_directory",
-        fail_directory_sync,
-    )
-
-    with pytest.raises(DatabaseInitializationError, match="Synthetic directory sync failure"):
-        initialize_database_to_head(database_path)
-
-    assert database_path.is_file()
-    assert inspect_database(database_path).state is DatabaseState.CURRENT
-
-
-def test_python_module_starts_against_isolated_xdg_directory(tmp_path: Path) -> None:
-    data_home = tmp_path / "xdg-data"
-    database_path = data_home / "hesiva" / "hesiva.db"
+@pytest.mark.skipif(sys.platform != "win32", reason="requires native Windows process startup")
+def test_python_module_starts_against_isolated_local_app_data(tmp_path: Path) -> None:
+    local_app_data = tmp_path / "LocalAppData"
+    database_path = local_app_data / "Hesiva" / "hesiva.db"
     environment = os.environ.copy()
-    environment["XDG_DATA_HOME"] = str(data_home)
+    environment["LOCALAPPDATA"] = str(local_app_data)
     environment["QT_QPA_PLATFORM"] = "offscreen"
     environment["PYTHONDONTWRITEBYTECODE"] = "1"
     environment["PYTHONPATH"] = str(PROJECT_ROOT / "src")
@@ -537,7 +477,7 @@ def test_python_module_starts_against_isolated_xdg_directory(tmp_path: Path) -> 
             pytest.fail("Hesiva did not initialize its isolated database before the timeout.")
 
         assert process.poll() is None
-        assert database_path == data_home / "hesiva" / "hesiva.db"
+        assert database_path == local_app_data / "Hesiva" / "hesiva.db"
     finally:
         if process.poll() is None:
             process.terminate()

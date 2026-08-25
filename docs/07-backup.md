@@ -42,18 +42,10 @@ The application must still be usable if an external destination is not available
 
 A local fallback directory may be used, but the UI should make clear that a backup stored on the same physical disk does not protect against failure of that disk.
 
-Default local fallback locations:
-
-Linux:
+Default controlled local backup location:
 
 ```text
-~/.local/share/hesiva/backups/
-```
-
-Windows:
-
-```text
-%LOCALAPPDATA%\Hesiva\Backups\
+%LOCALAPPDATA%\Hesiva\backups\
 ```
 
 The user may change the destination later.

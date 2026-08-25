@@ -1,5 +1,11 @@
 # Third-Party Licensing and Runtime Dependency Audit
 
+> **Windows repository note:** The license texts and compliance conclusions in this document are
+> retained as authoritative source material. Linux/Debian inventory commands and filenames below
+> describe the separate Linux release repository only; their tooling is not active here. A fresh
+> Windows DLL/runtime inventory and Windows artifact staging gate are mandatory before the first
+> Windows distribution.
+
 ## Status and scope
 
 This is the engineering compliance record for the Hesiva 0.1.0 release candidate. It is not legal

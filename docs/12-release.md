@@ -1,12 +1,40 @@
-# Hesiva Release / Packaging Foundation
+# Hesiva Windows Release Foundation
 
 ## Status
 
-This document describes the repeatable packaging foundation for Hesiva 0.1.0. It does not declare
-Version 1 final or released.
+This repository is the independent Windows implementation of Hesiva 0.1.0. Windows 11 x64 with
+Python 3.13 is the only target of this repository; Linux development and releases continue in a
+separate repository. No installer or Windows release is produced by this milestone.
 
-Linux x86_64 is the primary target. Windows x86_64 is secondary and must be built and validated on
-Windows. PyInstaller cross-compilation from Linux is not supported.
+Mutable production data belongs only under `%LOCALAPPDATA%\Hesiva` (`hesiva.db`, `config.json`, and
+`backups\`). Program Files, the source tree and the current working directory are never production
+data locations. The intended future release is a PyInstaller `onedir` runtime installed by Inno
+Setup; uninstall must preserve `%LOCALAPPDATA%\Hesiva`.
+
+The active Windows specification is `packaging/Hesiva.spec`. It uses the Windows ICO, does not run
+ELF/Debian/desktop-file release gates, and preserves artifact provenance. Native Windows release
+gates still outstanding are: complete DLL/license inventory, fresh-build smoke, `QLockFile`
+crash/second-process validation, fresh SQLite publication, backup/restore and legacy-import handle
+tests, searchable PDF resolution, native physical printing, and install/uninstall data-preservation
+tests. The application version remains 0.1.0.
+
+Development validation on Windows:
+
+```powershell
+py -3.13 -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\ruff check .
+.venv\Scripts\ruff format --check .
+git diff --check
+```
+
+The remainder of this file records the copied Linux release process for historical compatibility
+only. Its scripts and Debian/desktop/ELF tooling are intentionally absent from this Windows
+repository and none of the commands below is an active Windows release instruction. The detailed
+classification is in `docs/14-windows-platform-audit.md`.
+
+## Archived Linux release reference
 
 ## Packaging Architecture
 

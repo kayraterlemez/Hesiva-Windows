@@ -269,17 +269,7 @@ Run test
 Delete temporary directory
 ```
 
-Tests must not depend on:
-
-```text
-~/.local/share/hesiva/
-```
-
-or:
-
-```text
-%LOCALAPPDATA%\Hesiva\
-```
+Tests must not depend on `%LOCALAPPDATA%\Hesiva\`.
 
 Temporary paths should be supplied explicitly.
 
@@ -1462,17 +1452,16 @@ Important characteristics include:
 - 4 GB RAM
 - SSD
 - 1366x768 display
-- Linux desktop environment
+- Windows 11 desktop environment
 
 Development on a faster computer alone is not sufficient evidence of acceptable performance.
 
 ---
 
-# Linux Testing
+# Windows Testing
 
-Linux is the primary platform.
-
-Stable releases should be tested for:
+Windows 11 x64 is the supported platform of this repository. Stable releases must be tested
+natively for:
 
 - Startup
 - Database access
@@ -1484,28 +1473,10 @@ Stable releases should be tested for:
 - PDF generation
 - Printing if available
 - Packaging
-- File permissions
+- Windows file-handle ownership and durable flush behavior
+- install/uninstall user-data preservation
 
-Primary production testing should occur on the intended Linux distribution once selected.
-
----
-
-# Windows Testing
-
-Windows is secondary but supported.
-
-Before a Windows build is considered usable, test:
-
-- Startup
-- Database location
-- Path handling
-- Backup
-- Restore
-- PDF generation
-- Packaging
-- Turkish characters
-
-Linux-specific assumptions must not leak into general business logic.
+Linux-specific release assumptions must not remain active in Windows tests or packaging.
 
 # Packaged Runtime Testing
 
@@ -1517,18 +1488,17 @@ pytest and Ruff
         ↓
 clean PyInstaller onedir build
         ↓
-actual user executable launch with isolated HOME/XDG_DATA_HOME
+actual user executable launch with isolated LOCALAPPDATA
         ↓
 separately frozen end-to-end runtime smoke
         ↓
 bundle-content and shared-library inspection
 ```
 
-The clean build records source and complete-runtime digests. Smoke and Debian staging verify that
-record before using the artifact, and staging verifies the copied runtime again; tests deliberately
-mutate application source, the platform release icon inputs, and runtime fixtures to ensure
-stale/substituted artifacts are rejected. Windows builds invoke the same portable provenance helper
-around native PyInstaller rather than relying on Linux-only shell behavior. The
+The clean build records source and complete-runtime digests. Windows staging must verify that record
+before using or copying the artifact; tests deliberately mutate application source, the Windows
+release icon and runtime fixtures to ensure stale/substituted artifacts are rejected. Windows
+builds invoke the portable provenance helper around native PyInstaller. The
 actual user executable's fresh database is checked for SQLite integrity, the complete table set,
 and current migration head. Its Qt backing-store diagnostic must also prove that first-run reached
 a top-level UI surface rather than merely being assumed healthy because the process stayed open.
@@ -1540,17 +1510,12 @@ configuration, Settings/About/version, and synthetic Veresiye 5 import. It verif
 tree remains byte-identical and that no user state appears beside the executable. The synthetic
 legacy builder exists only in the development smoke bundle, never in the production artifact.
 
-Linux smoke on one development host is not a clean-machine compatibility claim. Before release,
-repeat it on the selected older glibc baseline, the representative Intel i3-540/4 GB system, and the
-chosen Linux desktop/print environment. Windows requires a native Windows x86_64 build followed by
-the corresponding startup, path, authentication, CRUD, PDF/print, backup/restore, import, and
-uninstall-preservation checks.
+Source tests on a non-Windows development host are not a Windows compatibility claim. Release
+requires a native Windows x64 build followed by startup, path, authentication, CRUD, PDF/print,
+backup/restore, import, and uninstall-preservation checks.
 
-Release-resource tests also validate the master and generated icon dimensions/transparency,
-source/frozen icon resolution, desktop-entry semantics, Debian metadata/layout mappings, MIT
-metadata consistency, and the absence of user-data cleanup scripts or developer-specific paths.
-`desktop-file-validate` and `dpkg-deb` inspection remain build-host validation steps rather than unit
-tests of those system tools.
+Release-resource tests validate source/frozen icon resolution, the Windows ICO, MIT metadata,
+artifact provenance and the absence of private data or developer-specific paths.
 
 ---
 

@@ -1113,7 +1113,7 @@ Correct:
 path = base / filename
 ```
 
-Do not assume Linux path separators because Windows is a secondary supported platform.
+Do not assume POSIX path separators; use `pathlib` for the supported Windows platform.
 
 ---
 
@@ -1306,9 +1306,7 @@ Existing user data must be preserved.
 
 # Compatibility
 
-Linux is the primary platform.
-
-Windows is secondary.
+Windows 11 x64 is the supported platform of this repository.
 
 Do not use operating-system-specific APIs directly inside general business logic.
 
@@ -1319,7 +1317,7 @@ Code should not assume:
 - A specific home directory
 - A specific desktop environment
 - A specific Windows drive letter
-- A specific Linux distribution
+- A Linux distribution or desktop environment
 
 ---
 
