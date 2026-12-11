@@ -973,6 +973,11 @@ def test_existing_live_sidecar_aborts_before_replacement(
             application_context.restore_backup(backup_path)
         assert _customer_names(application_context.database_path) == ["Dataset A"]
     finally:
+        # The aborted restore reopens the live engine, and SQLite (observed
+        # with 3.50.x) holds any present -wal file open for the lifetime of
+        # each connection. On Windows the pooled connection therefore still
+        # holds the synthetic sidecar; release the engine before cleanup.
+        application_context.engine.dispose()
         sidecar.unlink(missing_ok=True)
 
 

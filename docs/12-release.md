@@ -29,6 +29,36 @@ py -3.13 -m venv .venv
 git diff --check
 ```
 
+### Python runtime upgrade: Windows ACL verification
+
+The legacy-import recovery flow creates its private extraction directory under `%TEMP%`
+(`src/hesiva/importers/veresiye5_reader.py`: `tempfile.TemporaryDirectory` with the
+`hesiva-legacy-import-` prefix, then `chmod(0o700)`) and recovers `Frm1.edb` into it
+(`src/hesiva/importers/exa.py`: `os.open(..., 0o600)`). On Python 3.13.14 / Windows 11 this
+produces a restrictive DACL: the creating user is granted full control through the
+`OWNER RIGHTS` SID, the directory entries are inheritable, and the recovered file inherits
+them. Verified on 2026-12-11 by replicating the production recovery flow with the test
+fixtures from `tests/legacy_import_fixtures.py`.
+
+Whenever the bundled Python runtime is upgraded, re-verify this behavior before release:
+
+1. Run the real production recovery flow with a validated `.exa` source (for example via
+   the test fixtures) into a fresh temporary directory under `%TEMP%`.
+2. Inspect the effective ACLs of the `hesiva-legacy-import-*` extraction directory and the
+   recovered `Frm1.edb` inside it (for example with `icacls`).
+3. Expected result: no access entries exist for other standard users; the creating user
+   retains full control (via the `OWNER RIGHTS` SID or an equivalent explicit user entry);
+   the file's entries are inherited from the directory. Entries for `NT AUTHORITY\SYSTEM`
+   and `BUILTIN\Administrators` with full control are expected and acceptable on Windows.
+4. If other standard users receive access entries, or the artifacts revert to permissive
+   defaults, stop the release: the Python runtime change weakened the private-permission
+   behavior the legacy-import flow relies on. Record the observed ACLs and review CPython's
+   Windows `os.mkdir`/`os.chmod` mode-to-DACL mapping for the new runtime before shipping.
+
+This check is documented rather than automated: parsing `icacls` output inside pytest would
+add a localized, Windows-only external-tool dependency for a concern that arises on runtime
+upgrades, outside the normal test cycle.
+
 The remainder of this file records the copied Linux release process for historical compatibility
 only. Its scripts and Debian/desktop/ELF tooling are intentionally absent from this Windows
 repository and none of the commands below is an active Windows release instruction. The detailed

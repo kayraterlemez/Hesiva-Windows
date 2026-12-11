@@ -53,7 +53,15 @@ def test_supported_exa_recovers_exact_frm1_without_changing_source(tmp_path: Pat
 
     assert recovered.name == "Frm1.edb"
     assert recovered.read_bytes().startswith(b"SQLite format 3\x00")
-    assert recovered.stat().st_mode & 0o777 == 0o600
+    if os.name == "posix":
+        assert recovered.stat().st_mode & 0o777 == 0o600
+    else:
+        # POSIX permission bits do not map onto Windows file security; the
+        # applicable guarantees are a regular, non-symlink file inside the
+        # caller-supplied private extraction directory.
+        assert recovered.is_file()
+        assert not recovered.is_symlink()
+        assert recovered.parent == extraction
     assert hashlib.sha256(source.read_bytes()).hexdigest() == source_digest
     assert not list(source.parent.glob("*.exa-wal"))
     assert not list(source.parent.glob("*.exa-shm"))
