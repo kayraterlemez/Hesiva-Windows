@@ -1,6 +1,6 @@
 # Hesiva-Windows — project context
 
-> Prepared from the Windows repository's source, docs, tests, local environment, and Git history. Current snapshot: 2026-12-11 (previous snapshot: 2026-12-09). This is a point-in-time record; rerun checks before relying on results.
+> Prepared from the Windows repository's source, docs, tests, local environment, and Git history. Current snapshot: 2026-12-12 (previous snapshots: 2026-12-11, 2026-12-09). This is a point-in-time record; rerun checks before relying on results.
 
 ## Product and repository scope
 
@@ -71,7 +71,7 @@ Environment observed in the target repository:
 - Installed packages: PySide6 6.11.1, SQLAlchemy 2.0.51, Alembic 1.19.0, argon2-cffi 25.1.0, pytest 9.2.0, Ruff 0.17.6, PyInstaller 6.22.0.
 - python -m pip check: clean.
 - ruff check .: passed. ruff format --check .: passed, 116 files formatted.
-- Full suite (.venv\Scripts\python.exe -m pytest -p no:cacheprovider -q): **546 passed, 36 skipped, 0 failed** (51.8 s).
+- Full suite (.venv\Scripts\python.exe -m pytest -p no:cacheprovider -q): **546 passed, 36 skipped, 0 failed** (51.8 s; re-confirmed on 2026-12-12 at commit 239c6a3: 546/36/0 in 56.6 s).
 
 History of the two former failures (both fixed on 2026-12-11 with test-only changes):
 
@@ -92,9 +92,9 @@ The earlier "git status must be run in a work tree" problem recorded on 2026-12-
 - src/hesiva.egg-info and __pycache__ directories exist in the working tree as untracked/ignored build artifacts.
 - 21 Linux release-pipeline tests in tests/test_packaging.py are skipped reference material; test_backup.py has one POSIX-only path-swap skip; several link-creation tests skip when the environment cannot create links.
 
-## Git state (2026-12-11)
+## Git state (2026-12-12)
 
-Branch main at cd846b8, working tree clean apart from three untracked files: CLAUDE.md, PROJECT_CONTEXT.md, installed-packages-before.txt. No stashes. No remote fetch/pull/push performed. Uncommitted 2026-12-11 changes: test fixes in tests/test_backup.py and tests/test_legacy_import.py, plus the Python-upgrade Windows ACL verification section added to docs/12-release.md.
+Branch main at 239c6a3 ("chore: finalize Windows validation and release documentation"), one commit ahead of origin/main and not pushed. That user-approved commit contains the two test fixes (tests/test_backup.py, tests/test_legacy_import.py), the Python-upgrade Windows ACL verification section in docs/12-release.md, and this file. Working tree clean apart from two intentionally untracked files: CLAUDE.md and installed-packages-before.txt. No stashes. No remote fetch/pull/push performed.
 
 ## Recommended next development order
 
